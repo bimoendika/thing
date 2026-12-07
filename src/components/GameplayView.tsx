@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Play, RotateCcw, Lightbulb, Volume2, VolumeX } from 'lucide-react';
+import { ArrowLeft, Play, RotateCcw, Lightbulb, Volume2, VolumeX, X } from 'lucide-react';
 import type { Command, Level, Pos, Vehicle } from '@/types';
 import { getLevel } from '@/levels';
 import { sfx } from '@/lib/audio';
@@ -209,7 +209,6 @@ export default function GameplayView({ levelId, stars, muted, onToggleMute, onBa
           <div className="game-board-stage relative">
             <GameBoard
               level={level}
-              vehicles={vehicles}
               shake={shake}
               goalReached={runState.kind === 'win'}
             />
@@ -350,11 +349,19 @@ export default function GameplayView({ levelId, stars, muted, onToggleMute, onBa
 
       {/* Win modal */}
       {runState.kind === 'win' && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4" onClick={() => setRunState({ kind: 'idle' })}>
+        <div className="modal-backdrop fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 animate-fade-in" onClick={() => setRunState({ kind: 'idle' })}>
           <div
-            className="win-card rounded-3xl p-8 max-w-sm w-full text-center shadow-2xl animate-pop-in"
+            className="win-card relative rounded-3xl p-8 max-w-sm w-full text-center shadow-2xl animate-pop-in"
             onClick={(e) => e.stopPropagation()}
           >
+            <button
+              type="button"
+              aria-label="Tutup hasil tahap"
+              onClick={() => setRunState({ kind: 'idle' })}
+              className="modal-close-button absolute top-3 right-3 rounded-full p-2 transition-all"
+            >
+              <X className="w-5 h-5" strokeWidth={3} />
+            </button>
             <div className="text-6xl mb-3 flex justify-center">
               <Chicken className="w-24 h-24" />
             </div>
