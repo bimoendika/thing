@@ -14,6 +14,12 @@ export interface Vehicle {
   type: 'car' | 'truck';
 }
 
+export interface Log {
+  x: number;
+  y: number;
+  dir: Dir;
+}
+
 export interface Level {
   id: string;
   phase: number;
@@ -22,8 +28,10 @@ export interface Level {
   start: Pos;
   goal: Pos;
   roadRows: number[];
+  riverRows?: number[];
   rocks: Pos[];
   vehicles: Vehicle[];
+  logs?: Log[];
   maxSteps: number;
   initialCommands?: Command[];
   hint: string;

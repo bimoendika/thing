@@ -48,6 +48,26 @@ interface VehicleSpriteProps {
   honk?: boolean;
 }
 
+interface LogSpriteProps {
+  dir: Dir;
+}
+
+export function LogSprite({ dir }: LogSpriteProps) {
+  return (
+    <div className={'voxel-log' + (dir === 'LEFT' ? ' voxel-log-flipped' : '')}>
+      <span className="log-shadow" />
+      <span className="log-body">
+        <span className="log-grain log-grain-a" />
+        <span className="log-grain log-grain-b" />
+        <span className="log-grain log-grain-c" />
+        <span className="log-highlight" />
+        <span className="log-ring" />
+      </span>
+      <span className="log-arrow">▶</span>
+    </div>
+  );
+}
+
 export function VehicleSprite({ dir, type, honk }: VehicleSpriteProps) {
   const facingRight = dir === 'RIGHT';
   const palette = type === 'car'
