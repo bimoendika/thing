@@ -14,23 +14,14 @@ function isRoad(level: Level, y: number) {
   return level.roadRows.includes(y);
 }
 
+function isRiver(level: Level, y: number) {
+  return (level.riverRows ?? []).includes(y);
+}
+
+// Decorations stay small and low so every column stays visually passable.
 function GrassDecoration({ x, y }: { x: number; y: number }) {
   const variant = (x * 7 + y * 5) % 5;
-  if (variant === 0) {
-    return (
-      <div className="voxel-tree" aria-hidden="true">
-        <span className="tree-crown">
-          <span className="tree-leaf tree-leaf-a" />
-          <span className="tree-leaf tree-leaf-b" />
-          <span className="tree-leaf tree-leaf-c" />
-          <span className="tree-crown-glint" />
-        </span>
-        <span className="tree-trunk" />
-        <span className="tree-trunk-highlight" />
-      </div>
-    );
-  }
-  if (variant === 1 || variant === 3) {
+  if (variant === 0 || variant === 3) {
     return (
       <span className="voxel-shrub" aria-hidden="true">
         <span className="shrub-leaf shrub-leaf-a" />
@@ -70,24 +61,36 @@ export default function GameBoard({ level, shake, goalReached }: GameBoardProps)
   for (let y = 0; y < GRID_ROWS; y++) {
     for (let x = 0; x < GRID_COLS; x++) {
       const road = isRoad(level, y);
+      const river = isRiver(level, y);
       const rock = level.rocks.some((r) => r.x === x && r.y === y);
       const isStart = level.start.x === x && level.start.y === y;
       const isGoal = level.goal.x === x && level.goal.y === y;
-      const laneAbove = isRoad(level, y - 1);
-      const laneBelow = isRoad(level, y + 1);
-      const roadEdge = road && (!laneAbove || !laneBelow);
+      const laneAbove = isRoad(level, y - 1) || isRiver(level, y - 1);
+      const laneBelow = isRoad(level, y + 1) || isRiver(level, y + 1);
+      const bankEdge = (road || river) && (!laneAbove || !laneBelow);
+      const tileClass = river ? 'voxel-river' : road ? 'voxel-road' : 'voxel-grass';
 
       cells.push(
         <div
           key={x + ',' + y}
-          className={'voxel-tile ' + (road ? 'voxel-road' : 'voxel-grass') + (roadEdge ? ' road-edge' : '')}
+          className={'voxel-tile ' + tileClass + (bankEdge ? ' road-edge' : '')}
         >
-          {!road && <GrassDecoration x={x} y={y} />}
+          {!road && !river && <GrassDecoration x={x} y={y} />}
           {road && (
             <>
               <span className="road-lane-mark road-lane-mark-left" />
               <span className="road-lane-mark road-lane-mark-right" />
               <span className={'road-direction ' + (y % 2 === 0 ? 'road-direction-right' : 'road-direction-left')}>
+                {y % 2 === 0 ? '›' : '‹'}
+              </span>
+            </>
+          )}
+          {river && (
+            <>
+              <span className="river-ripple river-ripple-a" />
+              <span className="river-ripple river-ripple-b" />
+              <span className="river-ripple river-ripple-c" />
+              <span className={'river-direction ' + (y % 2 === 0 ? 'river-direction-right' : 'river-direction-left')}>
                 {y % 2 === 0 ? '›' : '‹'}
               </span>
             </>

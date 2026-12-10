@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Play, RotateCcw, Lightbulb, Volume2, VolumeX, X } from 'lucide-react';
-import type { Command, Level, Pos, Vehicle } from '@/types';
+import type { Command, Dir, Level, Log, Pos, Vehicle } from '@/types';
 import { getLevel } from '@/levels';
 import { sfx } from '@/lib/audio';
 import GameBoard from '@/components/GameBoard';
 import CommandQueue from '@/components/CommandQueue';
 import { COMMAND_META } from '@/components/commandMeta';
-import { Chicken, VehicleSprite } from '@/components/Entities';
+import { Chicken, LogSprite, VehicleSprite } from '@/components/Entities';
 
 const ANIM_MS = 550;
 
@@ -55,6 +55,7 @@ export default function GameplayView({ levelId, stars, muted, onToggleMute, onBa
   const [commands, setCommands] = useState<Command[]>(level.initialCommands ?? []);
   const [playerPos, setPlayerPos] = useState<Pos>(level.start);
   const [vehicles, setVehicles] = useState<Vehicle[]>(level.vehicles.map((v) => ({ ...v })));
+  const [logs, setLogs] = useState<Log[]>(() => (level.logs ?? []).map((l) => ({ ...l })));
   const [runState, setRunState] = useState<RunState>({ kind: 'idle' });
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [shake, setShake] = useState(false);
@@ -75,6 +76,7 @@ export default function GameplayView({ levelId, stars, muted, onToggleMute, onBa
     cancelRef.current = true;
     setPlayerPos(level.start);
     setVehicles(level.vehicles.map((v) => ({ ...v })));
+    setLogs((level.logs ?? []).map((l) => ({ ...l })));
     setActiveIndex(null);
     setRunState({ kind: 'idle' });
     setShake(false);
@@ -108,8 +110,10 @@ export default function GameplayView({ levelId, stars, muted, onToggleMute, onBa
     // reset to initial positions before running
     let player: Pos = { ...level.start };
     let cars: Vehicle[] = level.vehicles.map((v) => ({ ...v }));
+    let woods: Log[] = (level.logs ?? []).map((l) => ({ ...l }));
     setPlayerPos(player);
     setVehicles(cars);
+    setLogs(woods);
     setRunState({ kind: 'running' });
 
     const queue = [...queueRef.current];
@@ -149,20 +153,45 @@ export default function GameplayView({ levelId, stars, muted, onToggleMute, onBa
       setPlayerPos(player);
       sfx.step();
 
-      // Sub-step B: vehicles move simultaneously, wrap on 5 columns
+      // Riding a log: capture the direction of the log under the player.
+      const riverRows = level.riverRows ?? [];
+      const logUnderPlayer = woods.find((l) => l.x === player.x && l.y === player.y);
+      const ridingLogDir: Dir | null = riverRows.includes(player.y) && logUnderPlayer ? logUnderPlayer.dir : null;
+
+      // Sub-step B: vehicles and logs shift simultaneously, wrap on 5 columns
       cars = cars.map((v) => ({
         ...v,
         x: v.dir === 'RIGHT' ? (v.x + 1) % 5 : (v.x - 1 + 5) % 5,
       }));
+      woods = woods.map((l) => ({
+        ...l,
+        x: l.dir === 'RIGHT' ? (l.x + 1) % 5 : (l.x - 1 + 5) % 5,
+      }));
+      if (ridingLogDir !== null) {
+        const carried: Pos = { x: player.x + (ridingLogDir === 'RIGHT' ? 1 : -1), y: player.y };
+        if (carried.x < 0 || carried.x > 4) {
+          sfx.bump(); setShake(true); setTimeout(() => setShake(false), 500);
+          setRunState({ kind: 'error', message: 'Terbawa arus sungai keluar jalur!' });
+          return;
+        }
+        player = carried;
+      }
       setVehicles(cars);
+      setLogs(woods);
+      setPlayerPos(player);
 
       await waitForAnimation(ANIM_MS, () => cancelRef.current);
       if (cancelRef.current) return;
 
-      // Sub-step C: collision & win check
+      // Sub-step C: collision, drowning & win check
       if (cars.some((v) => v.x === player.x && v.y === player.y)) {
         sfx.bump(); setShake(true); setTimeout(() => setShake(false), 500);
         setRunState({ kind: 'error', message: 'Tertabrak kendaraan yang melintas!' });
+        return;
+      }
+      if (riverRows.includes(player.y) && !woods.some((l) => l.x === player.x && l.y === player.y)) {
+        sfx.bump(); setShake(true); setTimeout(() => setShake(false), 500);
+        setRunState({ kind: 'error', message: 'Byur! Ayam tenggelam di sungai!' });
         return;
       }
       if (player.x === level.goal.x && player.y === level.goal.y) {
@@ -214,6 +243,18 @@ export default function GameplayView({ levelId, stars, muted, onToggleMute, onBa
             />
             {/* Stable tokens move between grid centers with CSS interpolation. */}
             <div className="game-entity-layer absolute pointer-events-none" style={{ inset: '14px 10px 34px' }}>
+              {logs.map((log, index) => (
+                <div
+                  key={'log-' + index}
+                  className="entity-token entity-token-log"
+                  style={{
+                    left: ((log.x + 0.5) * 20) + '%',
+                    top: ((log.y + 0.5) * (100 / 6)) + '%',
+                  }}
+                >
+                  <LogSprite dir={log.dir} />
+                </div>
+              ))}
               {vehicles.map((vehicle, index) => (
                 <div
                   key={'vehicle-' + index}
