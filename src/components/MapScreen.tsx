@@ -63,7 +63,6 @@ export default function MapScreen({ progress, freeMode, onOpenStage }: MapScreen
             const bend = (point.cy - previous.cy) * 0.55;
             path += ' C ' + previous.cx + ' ' + (previous.cy + bend) + ', ' + point.cx + ' ' + (point.cy - bend) + ', ' + point.cx + ' ' + point.cy;
           });
-          const completedPath = phaseLevels.length > 0 ? Math.min(1, done / phaseLevels.length) : 0;
           const filterId = 'map-path-shadow-' + phase.number;
 
           return (
@@ -93,7 +92,6 @@ export default function MapScreen({ progress, freeMode, onOpenStage }: MapScreen
                     </filter>
                   </defs>
                   <path d={path} fill="none" stroke="#D8E1E8" strokeWidth="8" strokeLinecap="round" vectorEffect="non-scaling-stroke" filter={'url(#' + filterId + ')'} />
-                  <path d={path} fill="none" stroke="#34D399" strokeWidth="8" strokeLinecap="round" strokeDasharray={completedPath + ' 1'} pathLength="1" vectorEffect="non-scaling-stroke" />
                   {pathPoints.map((point, idx) => (
                     <circle key={idx} cx={point.cx} cy={point.cy} r="4" fill="#F8FAFC" stroke="#CBD5E1" strokeWidth="2" vectorEffect="non-scaling-stroke" />
                   ))}
