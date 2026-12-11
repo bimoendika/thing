@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Play, RotateCcw, Lightbulb, Volume2, VolumeX, X } from 'lucide-react';
+import { ArrowLeft, Play, RotateCcw, Lightbulb, Trophy, Volume2, VolumeX, X } from 'lucide-react';
 import type { Command, Dir, Level, Log, Pos, Vehicle } from '@/types';
 import { getLevel } from '@/levels';
 import { sfx } from '@/lib/audio';
@@ -390,50 +390,62 @@ export default function GameplayView({ levelId, stars, muted, onToggleMute, onBa
 
       {/* Win modal */}
       {runState.kind === 'win' && (
-        <div className="modal-backdrop fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 animate-fade-in" onClick={() => setRunState({ kind: 'idle' })}>
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 opacity-100 transition-opacity duration-300 ease-out"
+          onClick={onBack}
+          role="presentation"
+        >
           <div
-            className="win-card relative rounded-3xl p-8 max-w-sm w-full text-center shadow-2xl animate-pop-in"
-            onClick={(e) => e.stopPropagation()}
+            className="relative w-full max-w-md rounded-[2rem] border-4 border-[#173b47] border-b-[10px] bg-[#f8fffb] p-6 text-center shadow-2xl animate-pop-in sm:p-8"
+            onClick={(event) => event.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="win-modal-title"
           >
             <button
               type="button"
-              aria-label="Tutup hasil tahap"
-              onClick={() => setRunState({ kind: 'idle' })}
-              className="modal-close-button absolute top-3 right-3 rounded-full p-2 transition-all"
+              aria-label="Kembali ke peta"
+              onClick={onBack}
+              className="absolute right-3 top-3 rounded-full border-2 border-[#173b47] bg-[#e5f0ed] p-2 text-[#173b47] shadow-[0_3px_0_rgba(23,59,71,0.2)] transition-all duration-200 hover:scale-105 hover:bg-[#ef5367] hover:text-white active:scale-95"
             >
-              <X className="w-5 h-5" strokeWidth={3} />
+              <X className="h-5 w-5" strokeWidth={3} />
             </button>
-            <div className="text-6xl mb-3 flex justify-center">
-              <Chicken className="w-24 h-24" />
+            <div className="mb-3 flex justify-center">
+              <Chicken className="h-24 w-24" />
             </div>
-            <h3 className="win-title text-3xl font-black">Berhasil Menyeberang!</h3>
-            <p className="text-slate-500 mt-2 font-medium">
-              Kamu menyelesaikan Tahap {level.id} dengan {runState.stepsUsed} langkah.
-            </p>
-            <div className="flex justify-center gap-1 my-4">
-              {Array.from({ length: 3 }).map((_, s) => (
-                <svg key={s} viewBox="0 0 24 24" className={'w-10 h-10 ' + (s < 3 ? 'animate-pop-in' : '')} style={{ animationDelay: s * 0.15 + 's' }}>
-                  <path
-                    d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"
-                    fill="#FDE047"
-                    stroke="#EAB308"
-                    strokeWidth="1"
-                  />
-                </svg>
-              ))}
+            <p className="mb-2 text-xs font-black uppercase tracking-[0.18em] text-emerald-600">Hasil Tahap {level.id}</p>
+            <h3 id="win-modal-title" className="text-3xl font-black leading-tight text-emerald-700 sm:text-4xl">Berhasil Menyeberang!</h3>
+            <div className="mx-auto mt-5 rounded-2xl border-2 border-emerald-200 bg-emerald-50 px-5 py-4">
+              <p className="text-xs font-black uppercase tracking-[0.16em] text-emerald-700">Skor Akhir</p>
+              <div className="mt-1 flex items-center justify-center gap-2 text-4xl font-black text-slate-800">
+                <Trophy className="h-8 w-8 text-amber-500" fill="currentColor" />
+                3<span className="text-lg font-bold text-slate-500">/3 bintang</span>
+              </div>
+              <p className="mt-1 text-sm font-semibold text-slate-500">Selesai dalam {runState.stepsUsed} langkah</p>
             </div>
-            <div className="flex flex-col gap-2 mt-4">
+            <p className="mt-4 text-sm font-medium leading-6 text-slate-500">Algoritmamu berhasil membawa ayam melewati semua rintangan.</p>
+            <div className="mt-6 flex flex-col gap-3">
               <button
+                type="button"
                 onClick={() => { sfx.click(); onNextStage(); }}
-                className="game-run-button rounded-xl py-3 text-white font-black text-lg hover:brightness-110 active:translate-y-[2px] transition-all"
+                className="game-run-button flex items-center justify-center gap-2 rounded-xl py-3 text-lg font-black text-white transition-all duration-200 hover:brightness-110 active:translate-y-[2px]"
               >
                 Tahap Berikutnya
               </button>
               <button
-                onClick={() => { sfx.click(); setRunState({ kind: 'idle' }); resetPositions(); }}
-                className="game-reset-button rounded-xl py-3 font-bold hover:brightness-110 active:translate-y-[2px] transition-all"
+                type="button"
+                onClick={() => { sfx.click(); resetPositions(); }}
+                className="game-reset-button flex items-center justify-center gap-2 rounded-xl py-3 font-bold transition-all duration-200 hover:brightness-110 active:translate-y-[2px]"
               >
-                Main Lagi
+                <RotateCcw className="h-5 w-5" />
+                Coba Lagi
+              </button>
+              <button
+                type="button"
+                onClick={() => { sfx.click(); onBack(); }}
+                className="rounded-xl py-2.5 text-sm font-black text-slate-500 transition-colors duration-200 hover:bg-slate-100 hover:text-slate-800"
+              >
+                Kembali ke Peta
               </button>
             </div>
           </div>

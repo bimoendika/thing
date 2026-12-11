@@ -1,4 +1,4 @@
-import { Check, Lock, Star } from 'lucide-react';
+import { Lock, MapPin, Star, Trophy } from 'lucide-react';
 import { LEVELS } from '@/levels';
 import { PHASES } from '@/types';
 import type { Level } from '@/types';
@@ -10,156 +10,163 @@ interface MapScreenProps {
   onOpenStage: (level: Level) => void;
 }
 
-const NODE_X = [12, 88, 12, 88];
-const NODE_GAP = 110;
-const NODE_TOP = 10;
-const NODE_SIZE = 84;
+const NODE_X = [14, 86, 14, 86];
+const NODE_GAP = 124;
+const NODE_TOP = 18;
+const NODE_SIZE = 80;
 
 function phaseSvgHeight(count: number) {
-  return count * NODE_GAP + NODE_TOP + NODE_SIZE / 2 + 30;
+  return count * NODE_GAP + NODE_TOP + NODE_SIZE / 2 + 26;
+}
+
+function phaseColors(phase: number) {
+  if (phase === 1) return { badge: 'bg-emerald-500 border-emerald-700', tint: 'text-emerald-700', soft: 'bg-emerald-50 border-emerald-200' };
+  if (phase === 2) return { badge: 'bg-sky-500 border-sky-700', tint: 'text-sky-700', soft: 'bg-sky-50 border-sky-200' };
+  return { badge: 'bg-amber-500 border-amber-700', tint: 'text-amber-700', soft: 'bg-amber-50 border-amber-200' };
 }
 
 export default function MapScreen({ progress, freeMode, onOpenStage }: MapScreenProps) {
+  const firstIncompleteId = LEVELS.find((level) => progress[level.id] == null)?.id;
+
   return (
-    <div className="max-w-3xl mx-auto px-4 pb-16">
-      <div className="text-center pt-8 pb-6">
-        <h1 className="text-4xl md:text-5xl font-black text-slate-800 tracking-tight">
+    <main className="mx-auto max-w-5xl px-4 pb-20 sm:px-6">
+      <div className="mx-auto max-w-3xl py-10 text-center sm:py-14">
+        <div className="mx-auto mb-4 flex w-fit items-center gap-2 rounded-full border-2 border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-black uppercase tracking-[0.16em] text-emerald-700 shadow-sm">
+          <MapPin className="h-4 w-4" strokeWidth={3} />
+          Peta Petualangan KKA
+        </div>
+        <h1 className="text-4xl font-black tracking-tight text-slate-800 sm:text-5xl">
           Petualangan Koding & AI
         </h1>
-        <p className="text-lg text-slate-500 mt-2 font-medium">
-          Kelas 5 SD — Belajar Algoritma Sambil Bermain
+        <p className="mx-auto mt-3 max-w-xl text-base font-medium leading-7 text-slate-500 sm:text-lg">
+          Ikuti jalur berliku, susun algoritma, dan bantu ayam menyeberang sampai tujuan.
         </p>
       </div>
 
-      {PHASES.map((phase) => {
-        const phaseLevels = LEVELS.filter((l) => l.phase === phase.number);
-        const done = phaseLevels.filter((l) => progress[l.id] != null).length;
-        const height = phaseSvgHeight(phaseLevels.length);
-        const pathPoints = phaseLevels.map((_, idx) => {
-          const cx = NODE_X[idx];
-          const cy = NODE_TOP + idx * NODE_GAP + NODE_SIZE / 2;
-          return { cx, cy };
-        });
-        let d = '';
-        pathPoints.forEach((p, i) => {
-          if (i === 0) d += 'M ' + p.cx + ' ' + p.cy;
-          else {
-            const prev = pathPoints[i - 1];
-            d += ' C ' + prev.cx + ' ' + (prev.cy + 45) + ', ' + p.cx + ' ' + (p.cy - 45) + ', ' + p.cx + ' ' + p.cy;
-          }
-        });
+      <div className="space-y-10">
+        {PHASES.map((phase) => {
+          const phaseLevels = LEVELS.filter((level) => level.phase === phase.number);
+          const colors = phaseColors(phase.number);
+          const done = phaseLevels.filter((level) => progress[level.id] != null).length;
+          const height = phaseSvgHeight(phaseLevels.length);
+          const pathPoints = phaseLevels.map((_, idx) => ({
+            cx: NODE_X[idx],
+            cy: NODE_TOP + idx * NODE_GAP + NODE_SIZE / 2,
+          }));
+          let path = '';
+          pathPoints.forEach((point, idx) => {
+            if (idx === 0) {
+              path = 'M ' + point.cx + ' ' + point.cy;
+              return;
+            }
+            const previous = pathPoints[idx - 1];
+            const bend = (point.cy - previous.cy) * 0.55;
+            path += ' C ' + previous.cx + ' ' + (previous.cy + bend) + ', ' + point.cx + ' ' + (point.cy - bend) + ', ' + point.cx + ' ' + point.cy;
+          });
+          const completedPath = phaseLevels.length > 0 ? Math.min(1, done / phaseLevels.length) : 0;
+          const filterId = 'map-path-shadow-' + phase.number;
 
-        return (
-          <section key={phase.number} className="mb-4">
-            <div className="bg-white rounded-2xl border-2 border-slate-200 border-b-4 shadow-sm px-5 py-4 flex items-center justify-between gap-4 mb-4">
-              <div className="flex items-center gap-4">
-                <div
-                  className={
-                    'w-12 h-12 rounded-xl flex items-center justify-center text-white font-black text-xl border-b-4 shrink-0 ' +
-                    (phase.number === 1
-                      ? 'bg-emerald-500 border-emerald-600'
-                      : phase.number === 2
-                        ? 'bg-sky-500 border-sky-600'
-                        : 'bg-amber-500 border-amber-600')
-                  }
-                >
-                  {phase.number}
+          return (
+            <section key={phase.number} aria-labelledby={'phase-' + phase.number}>
+              <div className="mb-5 flex items-center justify-between gap-4 rounded-3xl border-2 border-slate-200 bg-white px-4 py-4 shadow-[0_5px_0_rgba(148,163,184,0.16)] sm:px-6">
+                <div className="flex min-w-0 items-center gap-4">
+                  <div className={'flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border-b-4 text-xl font-black text-white shadow-sm ' + colors.badge}>
+                    {phase.number}
+                  </div>
+                  <div className="min-w-0 text-left">
+                    <h2 id={'phase-' + phase.number} className="truncate text-base font-black leading-tight text-slate-800 sm:text-xl">
+                      {phase.title}
+                    </h2>
+                    <p className="mt-1 hidden text-sm font-medium text-slate-500 sm:block">{phase.subtitle}</p>
+                  </div>
                 </div>
-                <div>
-                  <h2 className="font-black text-slate-800 text-lg md:text-xl leading-tight">{phase.title}</h2>
-                  <p className="text-sm text-slate-500">{phase.subtitle}</p>
+                <div className={'shrink-0 rounded-full border px-3 py-1.5 text-xs font-black sm:text-sm ' + (done === phaseLevels.length ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-slate-200 bg-slate-50 text-slate-500')}>
+                  {done}/{phaseLevels.length} Selesai
                 </div>
               </div>
-              <div
-                className={
-                  'shrink-0 text-sm font-bold rounded-full px-3 py-1.5 ' +
-                  (done === 4 ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500')
-                }
-              >
-                {done}/4 Selesai
-              </div>
-            </div>
 
-            <div className="relative" style={{ height }}>
-              <svg
-                className="absolute inset-0 h-full w-full"
-                viewBox={'0 0 100 ' + height}
-                preserveAspectRatio="none"
-              >
-                <path
-                  d={d}
-                  fill="none"
-                  stroke="#CBD5E1"
-                  strokeWidth="6"
-                  strokeLinecap="round"
-                  vectorEffect="non-scaling-stroke"
-                  opacity="0.7"
-                />
-              </svg>
-              {phaseLevels.map((level, idx) => {
-                const stars = progress[level.id];
-                const completed = stars != null;
-                const unlocked = freeMode || idx === 0 || progress[phaseLevels[idx - 1].id] != null;
-                const cx = NODE_X[idx];
-                const cy = NODE_TOP + idx * NODE_GAP;
-                return (
-                  <button
-                    key={level.id}
-                    onClick={() => {
-                      sfx.click();
-                      onOpenStage(level);
-                    }}
-                    className="absolute flex items-center gap-4 group focus:outline-none"
-                    style={{ left: cx + '%', top: cy, transform: 'translateX(-50%)' }}
-                  >
-                    <div
+              <div className="relative mx-auto max-w-4xl overflow-visible" style={{ height }}>
+                <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox={'0 0 100 ' + height} preserveAspectRatio="none" aria-hidden="true">
+                  <defs>
+                    <filter id={filterId} x="-20%" y="-20%" width="140%" height="140%">
+                      <feDropShadow dx="0" dy="5" stdDeviation="2.5" floodColor="#64748B" floodOpacity="0.22" />
+                    </filter>
+                  </defs>
+                  <path d={path} fill="none" stroke="#D8E1E8" strokeWidth="8" strokeLinecap="round" vectorEffect="non-scaling-stroke" filter={'url(#' + filterId + ')'} />
+                  <path d={path} fill="none" stroke="#34D399" strokeWidth="8" strokeLinecap="round" strokeDasharray={completedPath + ' 1'} pathLength="1" vectorEffect="non-scaling-stroke" />
+                  {pathPoints.map((point, idx) => (
+                    <circle key={idx} cx={point.cx} cy={point.cy} r="4" fill="#F8FAFC" stroke="#CBD5E1" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+                  ))}
+                </svg>
+
+                {phaseLevels.map((level, idx) => {
+                  const stars = progress[level.id];
+                  const completed = stars != null;
+                  const unlocked = freeMode || idx === 0 || progress[phaseLevels[idx - 1].id] != null;
+                  const current = level.id === firstIncompleteId;
+                  const side = idx % 2 === 0 ? 'left' : 'right';
+                  const nodeClass = completed
+                    ? 'border-emerald-700 bg-emerald-500 text-white'
+                    : unlocked
+                      ? colors.badge + ' text-white'
+                      : 'border-slate-400 bg-slate-300 text-slate-500';
+                  const labelClass = completed
+                    ? 'border-emerald-200 bg-emerald-50'
+                    : unlocked
+                      ? 'border-slate-200 bg-white'
+                      : 'border-slate-200 bg-slate-100';
+
+                  return (
+                    <button
+                      key={level.id}
+                      type="button"
+                      disabled={!unlocked}
+                      onClick={() => {
+                        sfx.click();
+                        onOpenStage(level);
+                      }}
+                      aria-label={(unlocked ? 'Buka ' : 'Terkunci: ') + 'Tahap ' + level.id + ' ' + level.title}
                       className={
-                        'rounded-full border-b-8 flex flex-col items-center justify-center text-white shadow-lg transition-transform group-hover:scale-105 group-active:scale-95 ' +
-                        (completed
-                          ? 'bg-emerald-500 border-emerald-600'
-                          : unlocked
-                            ? 'bg-sky-500 border-sky-600'
-                            : 'bg-slate-300 border-slate-400') +
-                        ' ' +
-                        (unlocked ? 'animate-bob' : '')
+                        'group absolute z-10 flex w-[94%] max-w-[390px] items-center gap-3 rounded-3xl p-1 text-left transition-all duration-300 ease-out md:w-[46%] ' +
+                        (side === 'left'
+                          ? 'left-1/2 -translate-x-1/2 md:left-0 md:translate-x-0'
+                          : 'left-1/2 -translate-x-1/2 md:left-auto md:right-0 md:translate-x-0 md:flex-row-reverse') +
+                        (unlocked ? ' cursor-pointer hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-200 active:translate-y-0' : 'cursor-not-allowed opacity-80')
                       }
-                      style={{ width: NODE_SIZE, height: NODE_SIZE }}
+                      style={{ top: NODE_TOP + idx * NODE_GAP }}
                     >
-                      {completed ? (
-                        <>
-                          <Check className="w-7 h-7" strokeWidth={3.5} />
-                          <div className="flex -mt-0.5">
-                            {Array.from({ length: 3 }).map((_, s) => (
-                              <Star
-                                key={s}
-                                className="w-3 h-3"
-                                fill={s < (stars ?? 0) ? '#FDE047' : 'rgba(255,255,255,0.4)'}
-                              />
-                            ))}
-                          </div>
-                        </>
-                      ) : unlocked ? (
-                        <span className="text-center leading-none">
-                          <span className="block text-[10px] font-bold opacity-80">Tahap</span>
-                          <span className="block text-2xl font-black">{level.order}</span>
-                        </span>
-                      ) : (
-                        <Lock className="w-7 h-7" />
-                      )}
-                    </div>
-                    <div className="hidden md:block text-left max-w-[150px]">
-                      <p className="font-bold text-slate-700 text-sm leading-tight">
-                        Tahap {level.id.replace('-', '-')} — {level.title}
-                      </p>
-                      <p className="text-xs text-slate-400">{level.maxSteps} langkah maksimal</p>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-        );
-      })}
-    </div>
+                      <div className={'flex h-20 w-20 shrink-0 flex-col items-center justify-center rounded-[27px] border-b-[7px] shadow-[0_7px_0_rgba(15,23,42,0.16)] transition-transform duration-300 group-hover:scale-105 ' + nodeClass + (current ? ' animate-pulse' : '')}>
+                        {completed ? (
+                          <>
+                            <Trophy className="h-7 w-7" strokeWidth={3} />
+                            <span className="mt-0.5 flex gap-0.5" aria-label={(stars ?? 0) + ' bintang'}>
+                              {Array.from({ length: 3 }).map((_, starIndex) => (
+                                <Star key={starIndex} className="h-3.5 w-3.5" fill={starIndex < (stars ?? 0) ? '#FDE047' : 'rgba(255,255,255,0.38)'} strokeWidth={2.5} />
+                              ))}
+                            </span>
+                          </>
+                        ) : unlocked ? (
+                          <>
+                            <MapPin className="h-7 w-7" strokeWidth={3} />
+                            <span className="mt-0.5 text-xs font-black">TAHAP {level.order}</span>
+                          </>
+                        ) : (
+                          <Lock className="h-7 w-7" strokeWidth={3} />
+                        )}
+                      </div>
+                      <span className={'min-w-0 flex-1 rounded-2xl border-2 px-3 py-2.5 shadow-sm transition-colors group-hover:border-emerald-300 ' + labelClass}>
+                        <span className="block text-xs font-black uppercase tracking-wide text-slate-400">Tahap {level.id}</span>
+                        <span className="mt-0.5 block text-sm font-black leading-tight text-slate-700 sm:text-base">{level.title}</span>
+                        <span className="mt-1 block text-xs font-semibold text-slate-400">{level.maxSteps} langkah maksimal</span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          );
+        })}
+      </div>
+    </main>
   );
 }
